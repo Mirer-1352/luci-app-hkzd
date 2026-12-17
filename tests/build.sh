@@ -47,6 +47,8 @@ sha256sum "$repo/dist/"*."$ext"
 if [ "${VM_TEST:-0}" = 1 ]; then
 	cd "$work"
 	fetch "openwrt-$version-x86-64-generic-ext4-combined.img.gz" disk.img.gz "$image_sha"
-	gzip -d disk.img.gz
+	# Some verified images have OpenWrt metadata following the gzip stream.
+	gzip -dc disk.img.gz > disk.img || [ "$?" = 2 ]
+	test -s disk.img
 	python3 -u "$repo/tests/openwrt_vm.py" "$work/disk.img" "$repo/dist/"*."$ext"
 fi

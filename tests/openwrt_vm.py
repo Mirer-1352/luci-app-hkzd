@@ -172,8 +172,8 @@ def main():
     Path("broker.conf").write_text("listener 18884 127.0.0.1\nallow_anonymous false\n"
                                    f"password_file {Path('login').resolve()}\n")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=PACKAGE.parent)
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 18081), handler) as http:
-        threading.Thread(target=http.serve_forever, daemon=True).start()
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 18081), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
         broker = subprocess.Popen(["mosquitto", "-c", "broker.conf"])
         try:
             vm = start_guest()
