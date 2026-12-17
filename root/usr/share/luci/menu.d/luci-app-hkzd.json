@@ -1,0 +1,8 @@
+{
+	"admin/services/hkzd": {
+		"title": "海克智动",
+		"order": 75,
+		"action": { "type": "view", "path": "hkzd" },
+		"depends": { "acl": [ "luci-app-hkzd" ], "uci": { "hkzd": true } }
+	}
+}

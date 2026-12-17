@@ -1,0 +1,14 @@
+.codex-work/
+__pycache__/
+*.py[cod]
+*.ipk
+*.apk
+*.pcap*
+/dist/
+/bin/
+/tests/screens/
+.env*
+*.pem
+*.key
+*.conf
+*.log

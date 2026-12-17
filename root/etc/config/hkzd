@@ -1,0 +1,7 @@
+config bridge 'main'
+	option enabled '0'
+	option mqtt_port '1883'
+	option auth '1'
+	option tls '0'
+	option discovery_prefix 'homeassistant'
+	option expire_after '180'

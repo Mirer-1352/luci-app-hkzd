@@ -1,0 +1,15 @@
+{
+	"luci-app-hkzd": {
+		"description": "Manage the HKZD bridge and its MQTT credentials",
+		"read": {
+			"ubus": {
+				"service": [ "list" ],
+				"file": [ "read" ],
+				"system": [ "info" ]
+			},
+			"file": { "/tmp/run/hkzd/status.json": [ "read" ] },
+			"uci": [ "hkzd" ]
+		},
+		"write": { "uci": [ "hkzd" ] }
+	}
+}

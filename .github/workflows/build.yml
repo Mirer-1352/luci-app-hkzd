@@ -1,0 +1,59 @@
+name: Package and test
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B -m unittest discover -s tests -v
+          node --check htdocs/luci-static/resources/view/hkzd.js
+          node --test tests/view.test.js
+          dash -n root/etc/init.d/hkzd
+          bash -n tests/build.sh
+  openwrt:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ['24.10', '25.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare build host
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 mosquitto mosquitto-clients zstd libncurses-dev rsync file gettext
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install pexpect==4.9.0 playwright==1.55.0
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Build in official SDK and exercise LuCI in QEMU
+        env:
+          VM_TEST: '1'
+        run: bash tests/build.sh ${{ matrix.series }}
+      - name: Upload tested package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: luci-app-hkzd-${{ matrix.series }}
+          path: dist/
+          if-no-files-found: error
+      - name: Upload UI check
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: luci-check-${{ matrix.series }}
+          path: tests/screens/
+          if-no-files-found: ignore
