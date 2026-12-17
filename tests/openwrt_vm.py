@@ -58,10 +58,15 @@ def run(vm, command, timeout=90, quiet=False):
 
 
 def install(vm):
-    run(vm, "uci set network.lan.ipaddr=192.0.2.15; uci set network.lan.netmask=255.255.255.0; "
-            "uci set network.lan.gateway=192.0.2.2; uci set network.lan.dns=192.0.2.3; "
-            "uci set uhttpd.main.redirect_https=0; uci commit; /etc/init.d/network restart; "
-            "/etc/init.d/uhttpd restart; sleep 6; ip -4 address; ip route")
+    # The serial shell is accessible before firstboot creates /etc/config/network.
+    run(vm, "until uci -q get network.lan.proto && pidof rpcd && pidof uhttpd && "
+            "ip -4 addr show br-lan | grep -q 'inet '; do sleep 2; done; ip route", 180)
+    run(vm, "uci set network.lan.ipaddr=192.0.2.15 && uci set network.lan.netmask=255.255.255.0 && "
+            "uci set network.lan.gateway=192.0.2.2 && uci set network.lan.dns=192.0.2.3 && "
+            "uci set uhttpd.main.redirect_https=0 && uci commit && "
+            "/etc/init.d/network restart && /etc/init.d/uhttpd restart")
+    run(vm, "until ip -4 addr show br-lan | grep -q '192.0.2.15/' && "
+            "ip route | grep -q 'default via 192.0.2.2'; do sleep 1; done; ip -4 addr; ip route")
     run(vm, f"cd /tmp && wget -O {PACKAGE.name} http://{GATEWAY}:18081/{PACKAGE.name}")
     arp = run(vm, "cat /proc/net/arp")
     mac = re.search(r"192\.0\.2\.2\s+\S+\s+\S+\s+([0-9a-fA-F:]{17})", arp).group(1)
@@ -84,9 +89,10 @@ def exercise_ui(page, mac):
     page.set_default_timeout(30000)
     page.on("pageerror", lambda error: print("browser:", str(error)[:300]))
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
-    login = page.locator("input[name=luci_username]")
-    if login.count():
-        page.locator("input[name=luci_password]").press("Enter")
+    # Bootstrap moves the login form into a modal asynchronously. Wait for the
+    # visible button rather than sending Enter to the original hidden template.
+    page.locator("input[name=luci_username]:visible").fill("root")
+    page.get_by_role("button", name="Log in", exact=True).click()
     page.locator("#hkzd-status").wait_for(timeout=60000)
     page.locator("#cbi-hkzd-main-enabled input[type=checkbox]").check(force=True)
     field = page.locator("#cbi-hkzd-main-device_mac")
