@@ -71,9 +71,13 @@ function summarize(instance, state, now) {
 
 function draw(panel, summary, legacy) {
 	const [service, capture, publish, tip, reading, old] = summary;
-	const row = E('div', { 'class': 'hkzd-row' });
+	const row = E('div', { 'class': 'hkzd-row hkzd-health' });
 	[ [ '服务', service ], [ '最近上报', capture ], [ 'MQTT 发布', publish ] ].forEach(function(item) {
-		row.appendChild(E('div', {}, [ E('small', {}, [item[0]]), E('strong', {}, [item[1]]) ]));
+		const level = /异常|过期|重试/.test(item[1]) ? 'issue' :
+			/停用|等待|未采集|未发布|读取中/.test(item[1]) ? 'idle' : 'ok';
+		row.appendChild(E('div', { 'data-level': level }, [
+			E('small', {}, [item[0]]), E('strong', {}, [item[1]])
+		]));
 	});
 	panel.replaceChildren(row);
 	if (legacy)
@@ -136,11 +140,14 @@ return view.extend({
 				E('style', {}, [
 					'#hkzd-status .hkzd-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;padding:.6rem 0}' +
 					'#hkzd-status .hkzd-row>div{padding:.3rem .7rem;border-inline-start:2px solid #369d94;overflow-wrap:anywhere}' +
-					'#hkzd-status small{display:block;opacity:.8;margin-bottom:.35rem}' +
+					'#hkzd-status [data-level=idle]{border-color:#93999f}' +
+					'#hkzd-status [data-level=issue]{border-color:#d88b18}' +
+					'#hkzd-status small{display:block;opacity:.8;margin-bottom:.35rem;font-size:.94em}' +
 					'#hkzd-status .hkzd-tip{margin:.5rem 0;line-height:1.65}' +
 					'#hkzd-status .hkzd-values{grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}' +
-					'#hkzd-status .hkzd-values strong{font-size:1.3em;font-variant-numeric:tabular-nums}' +
-					'@media(max-width:450px){#hkzd-status .hkzd-row:not(.hkzd-values){grid-template-columns:1fr}}'
+					'#hkzd-status .hkzd-values strong{font-size:1.45em;font-variant-numeric:tabular-nums}' +
+					'@media(max-width:490px){#hkzd-status .hkzd-health{grid-template-columns:1fr 1fr 1.5fr;gap:.2rem}' +
+					'#hkzd-status .hkzd-health>div{padding:.3rem .4rem}}'
 				]),
 				panel
 			]);
