@@ -158,7 +158,18 @@ def check_data(vm, page, mac):
     panel.screenshot(path=SCREENS / "desktop.png")
     page.set_viewport_size({"width": 390, "height": 844})
     panel.screenshot(path=SCREENS / "mobile.png")
-    assert panel.evaluate("p => p.scrollWidth <= p.clientWidth + 1"), "mobile overflow"
+    # Bootstrap deliberately extends the tab bar 5px into the page gutters.
+    # Check the viewport and each of our status cells, not the inner form box.
+    for tab in ["监测仪", "MQTT 服务器", "Home Assistant"]:
+        panel.get_by_text(tab, exact=True).first.click()
+        widths = panel.evaluate("""p => ({
+            viewport: innerWidth, page: document.documentElement.scrollWidth,
+            clipped: Array.from(p.querySelectorAll('#hkzd-status .hkzd-row > div'))
+                .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText)
+        })""")
+        print("Mobile layout:", tab, widths)
+        assert widths["page"] <= widths["viewport"] + 1 and not widths["clipped"], widths
+    panel.get_by_text("监测仪", exact=True).first.click()
     page.set_viewport_size({"width": 1280, "height": 900})
     run(vm, "test $(ls -l /etc/config/hkzd | cut -c1-10) = -rw------- && /etc/init.d/hkzd running")
     page.locator("#cbi-hkzd-main-enabled input[type=checkbox]").uncheck(force=True)

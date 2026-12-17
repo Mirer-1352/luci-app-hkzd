@@ -4,6 +4,10 @@
 
 [下载安装包](https://github.com/Mirer-1352/luci-app-hkzd/releases/latest) · [构建和测试](https://github.com/Mirer-1352/luci-app-hkzd/actions/workflows/build.yml) · [HA MQTT 传感器文档](https://www.home-assistant.io/integrations/sensor.mqtt/)
 
+![LuCI 中的运行状态和监测仪设置](docs/desktop.png)
+
+上图来自 OpenWrt 虚拟机，使用模拟网络地址和合成读数。[查看手机布局](docs/mobile.png)
+
 ## 适用条件
 
 - 当前支持一台路由器转发一台 HK-B6A。仅在自己管理且获授权的网络上使用。插件不登录厂商账号，不修改仪器通信，也不保存原始报文。
@@ -78,4 +82,4 @@ python3 -B -m unittest discover -s tests -v
 node --test tests/view.test.js
 ```
 
-自动化测试使用合成数据。将 `VM_TEST=1` 传给构建脚本可在 QEMU 临时虚拟机中测试完整安装、LuCI 保存、报文解析、Mosquitto 发布和停用。所需依赖见 [构建流程](.github/workflows/build.yml)。虚拟机验证不能覆盖所有 CPU、设备固件及现场网络。
+自动化测试使用合成数据。将 `VM_TEST=1` 传给构建脚本可在 QEMU 临时虚拟机中测试完整安装、LuCI 保存、手机布局、报文解析、Mosquitto 发布、停用和系统重启后的转发恢复。所需依赖见 [构建流程](.github/workflows/build.yml)。虚拟机验证不能覆盖所有 CPU、设备固件及现场网络。
